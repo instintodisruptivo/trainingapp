@@ -634,8 +634,36 @@ function doLogin(){
   var eb=g('ce'); var lb=g('lb');
   lb.textContent='Verificando...';
   setTimeout(function(){
-    if(VC[raw]){cur=VC[raw];applyP();go('sh');}
-    else{eb.textContent='Codigo no valido. Verifica e intenta de nuevo.';lb.textContent='Ingresar';}
+    // 1. Check hardcoded demo codes
+    if(VC[raw]){cur=VC[raw];applyP();go('sh');return;}
+    // 2. Check localStorage registry from Training Manager
+    try {
+      var registry=JSON.parse(localStorage.getItem('id_code_registry')||'{}');
+      var patientId=registry[raw];
+      if(patientId){
+        var patients=JSON.parse(localStorage.getItem('id_patients_export')||'[]');
+        var patient=patients.find(function(p){return p.id===patientId;});
+        if(patient){
+          cur={
+            nombre:patient.nombre||'Paciente',
+            username:(patient.nombre||'paciente').toLowerCase().replace(/\s+/g,''),
+            edad:patient.edad||'—',
+            peso:patient.peso||0,
+            estatura:patient.estatura||0,
+            sexo:patient.sexo||'—',
+            objetivo:patient.objetivo||'—',
+            nivel:patient.nivel||'—',
+            codigo:raw,
+            grasa:patient.grasa||0,
+            rutinas_asignadas:patient.rutinas_asignadas||[]
+          };
+          applyP();go('sh');return;
+        }
+      }
+    } catch(e){}
+    // 3. Invalid code
+    eb.textContent='Codigo no valido. Verifica e intenta de nuevo.';
+    lb.textContent='Ingresar';
   },800);
 }
 function applyP(){
